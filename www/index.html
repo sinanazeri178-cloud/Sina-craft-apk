@@ -1,0 +1,1984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SINA CRAFT</title>
+
+<style>
+:root{
+ --green:#70c34b;
+ --panel:rgba(15,23,31,.96);
+ --line:rgba(255,255,255,.17);
+ --muted:#a9b7c4;
+}
+*{box-sizing:border-box}
+html,body{
+ margin:0;width:100%;height:100%;overflow:hidden;
+ background:#101820;color:white;
+ font-family:Segoe UI,Arial,sans-serif;
+ user-select:none
+}
+button,select,input{font:inherit}
+button{cursor:pointer}
+#game{position:fixed;inset:0}
+#game canvas{display:block;touch-action:none}
+
+.screen{
+ position:fixed;inset:0;z-index:10;
+ display:flex;align-items:center;justify-content:center;
+ padding:20px;
+ background:radial-gradient(ellipse at 50% 35%,#1a303957,#050c18d9)
+}
+#mainMenu{
+ justify-content:flex-start;
+ padding-left:clamp(24px,9vw,150px);
+ background:linear-gradient(90deg,#040b17e8,#040b1788 55%,#040b1710)
+}
+.menu{width:min(440px,92vw)}
+.eyebrow{
+ font-size:11px;letter-spacing:4px;
+ color:#b7dca9;font-weight:800;margin-bottom:12px
+}
+.logo{
+ font-size:clamp(52px,8vw,88px);
+ line-height:.92;letter-spacing:-5px;
+ font-weight:1000;text-shadow:0 5px 0 #182b24,0 10px 30px #0008
+}
+.logo span{color:var(--green)}
+.subtitle{
+ color:#d5e2e8;letter-spacing:3px;
+ font-size:11px;font-weight:800;margin:18px 0 34px
+}
+.menuButtons{display:grid;gap:10px;width:min(340px,100%)}
+
+.btn{
+ border:1px solid var(--line);
+ min-height:48px;padding:12px 17px;
+ color:#f4f8fa;
+ background:linear-gradient(180deg,#344553,#263540);
+ font-weight:800;letter-spacing:.8px;
+ text-align:left;box-shadow:0 4px 0 #101a20,0 10px 24px #0003;
+ transition:.16s;display:flex;align-items:center;
+ justify-content:space-between;gap:14px
+}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.18);border-color:#a6c99b}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #101a20}
+.btn.primary{background:linear-gradient(180deg,#6cbd4b,#438c36);border-color:#9bdb7b}
+.btn.secondary{background:linear-gradient(180deg,#356e91,#244e6c)}
+.btn .hint{font-size:10px;opacity:.7;letter-spacing:1px}
+.footer{margin-top:30px;color:#c2cdd3;font-size:11px;line-height:1.8;letter-spacing:1px}
+
+.panel{
+ width:min(490px,94vw);max-height:88vh;overflow:auto;
+ padding:27px;background:var(--panel);
+ border:1px solid #ffffff33;
+ box-shadow:0 25px 90px #0009;
+ backdrop-filter:blur(16px)
+}
+.panel h2{font-size:24px;letter-spacing:2px;margin:0 0 7px}
+.panel .desc{font-size:13px;color:var(--muted);margin:0 0 20px}
+.panel label{
+ display:flex;justify-content:space-between;
+ align-items:center;margin:17px 0 8px;
+ font-size:12px;color:#dbe5ea;font-weight:700;letter-spacing:1px
+}
+.panel select,.panel input[type=range],.panel input[type=text]{
+ width:100%;padding:12px;background:#101a22;
+ color:white;border:1px solid #526575;outline:none
+}
+.panel input[type=range]{padding:0;accent-color:var(--green)}
+.panelActions{display:flex;gap:10px;margin-top:24px}
+.panelActions .btn{flex:1;justify-content:center;text-align:center}
+
+#hud{
+ display:none;position:fixed;z-index:4;top:16px;left:16px;
+ padding:12px 15px;background:#081016ae;
+ border:1px solid #ffffff35;backdrop-filter:blur(8px);
+ font-size:11px;line-height:1.9;min-width:160px
+}
+#hud strong{color:#a8e28e;letter-spacing:1.5px}
+#crosshair{
+ display:none;position:fixed;z-index:4;
+ left:50%;top:50%;transform:translate(-50%,-50%);
+ font-size:25px;color:white;text-shadow:0 1px 4px #000;
+ pointer-events:none
+}
+#crosshair:after{content:"+"}
+#hotbar{
+ display:none;position:fixed;z-index:5;
+ bottom:18px;left:50%;transform:translateX(-50%);
+ gap:5px;direction:ltr;padding:7px;
+ background:#080e13a8;border:1px solid #ffffff38;
+ backdrop-filter:blur(8px)
+}
+.slot{
+ width:54px;height:57px;
+ background:linear-gradient(145deg,#34424b,#1a252c);
+ border:2px solid #71808a;
+ display:flex;flex-direction:column;
+ align-items:center;justify-content:center;gap:4px;
+ cursor:pointer
+}
+.slot.active{
+ border:2px solid #d9f4ca;
+ box-shadow:0 0 0 2px #6cbd4b,0 0 18px #70c34b66;
+ background:#405b43
+}
+.swatch{
+ width:25px;height:25px;border:1px solid #ffffff70;
+ box-shadow:inset 3px 3px #ffffff35,inset -3px -3px #0004
+}
+.slot small{font-size:9px;color:#eaf1f4;white-space:nowrap}
+#survivalStats{margin-top:8px;min-width:145px;font-size:9px;letter-spacing:.7px}
+#survivalStats>div:first-child,#survivalStats>div:nth-of-type(3){display:flex;justify-content:space-between;margin:5px 0 3px}
+.statTrack{height:7px;background:#1a2228;border:1px solid #ffffff35;border-radius:8px;overflow:hidden}
+.statTrack i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#c83232,#65d65c);transition:width .2s}
+.hungerTrack i{background:linear-gradient(90deg,#b87928,#f2cf65)}
+#foodCount{margin-top:5px;color:#ffd88a}
+#notice{
+ display:none;position:fixed;z-index:20;
+ top:17%;left:50%;transform:translateX(-50%);
+ padding:12px 20px;background:#101c24ed;
+ border:1px solid #9bc78b;
+ box-shadow:0 10px 35px #0008;font-size:13px
+}
+#pauseBadge{
+ position:fixed;z-index:4;right:16px;top:16px;
+ display:none;background:#0b1722aa;
+ border:1px solid #ffffff35;padding:9px 12px;
+ font-size:10px;letter-spacing:1px
+}
+#touch{
+ display:none;position:fixed;z-index:6;
+ bottom:100px;left:15px;
+ grid-template-columns:repeat(3,48px);gap:5px;direction:ltr
+}
+#touch button,#mobileActions button{
+ height:45px;background:#101b24bb;
+ border:1px solid #ffffff70;color:white;
+ font-weight:900;touch-action:none;backdrop-filter:blur(5px)
+}
+#touch .empty{visibility:hidden}
+#mobileActions{
+ display:none;position:fixed;z-index:6;
+ right:15px;bottom:105px;gap:8px;flex-direction:column
+}
+#mobileActions button{width:58px;border-radius:8px}
+
+@media(max-width:700px){
+ #mainMenu{padding:20px;background:linear-gradient(90deg,#07121be8,#07121b88)}
+ .menu{margin:auto}
+ .logo{letter-spacing:-3px}
+ .slot{width:39px;height:47px}
+ .swatch{width:19px;height:19px}
+ .slot small{font-size:8px}
+ #touch{display:grid}
+ #mobileActions{display:flex}
+ .footer{margin-top:18px}
+}
+/* SINA CRAFT VISUAL UPGRADE */
+:root{--green:#8ee35e;--panel:rgba(9,16,25,.94);--line:rgba(205,238,255,.24)}
+body{background:#07111d}
+.screen{background:radial-gradient(ellipse at 70% 18%,rgba(87,154,190,.24),transparent 42%),linear-gradient(135deg,rgba(3,9,18,.82),rgba(5,13,23,.94));backdrop-filter:blur(3px)}
+#mainMenu{background:linear-gradient(90deg,rgba(3,8,16,.96),rgba(3,10,20,.75) 43%,rgba(3,10,20,.08)),radial-gradient(circle at 75% 35%,rgba(111,190,112,.20),transparent 35%)}
+.logo{text-shadow:0 3px 0 #1d3426,0 7px 0 #101e1b,0 18px 42px #000c;filter:drop-shadow(0 0 22px rgba(118,218,111,.18))}
+.btn{border-radius:9px;border-color:rgba(210,236,255,.22);background:linear-gradient(145deg,rgba(68,91,108,.96),rgba(25,40,52,.98));box-shadow:0 3px 0 #0b141c,0 12px 28px #0006,inset 0 1px #ffffff20}
+.btn.primary{background:linear-gradient(145deg,#9be96c,#438e38);box-shadow:0 3px 0 #285627,0 12px 28px #0007,inset 0 1px #ffffff55}
+.btn.secondary{background:linear-gradient(145deg,#4b9bc2,#214d70)}
+.panel{border-radius:18px;border-color:#c8e8ff45;background:linear-gradient(145deg,rgba(19,32,46,.97),rgba(7,15,25,.97));box-shadow:0 28px 100px #000b,inset 0 1px #ffffff12}
+.panel select,.panel input[type=text]{border-radius:9px;border-color:#7894a8;background:linear-gradient(180deg,#172738,#0b1723)}
+#hud,#pauseBadge,#hotbar{border-radius:12px;box-shadow:0 12px 34px #0007,inset 0 1px #ffffff15}
+#hud{background:linear-gradient(135deg,#081522dd,#101f2bd9);border-color:#c5e9ff55}
+#hotbar{padding:8px;background:linear-gradient(180deg,#101d29dd,#050b12ed);border-color:#d8efff55;max-width:calc(100vw - 20px);overflow-x:auto;}
+.slot{border-radius:7px;background:linear-gradient(145deg,#43535d,#17232c);border-color:#9aabb5;box-shadow:inset 0 1px #ffffff35,0 3px 7px #0007}
+.slot.active{border-color:#fff;box-shadow:0 0 0 2px #8ee35e,0 0 24px #8ee35e88;background:#45664a}
+.swatch{border-radius:4px;box-shadow:inset 3px 3px #ffffff55,inset -3px -3px #0006}
+#notice{border-radius:10px;background:linear-gradient(135deg,#142b3b,#091722);border-color:#a8e88d;box-shadow:0 14px 45px #000b}
+#crosshair{font-weight:900;text-shadow:0 0 5px #000,0 0 10px #fff}
+@media(max-width:700px){.panel{padding:21px;border-radius:15px}#hotbar{max-width:calc(100vw - 12px)}.slot{width:42px;min-width:42px}}
+
+/* SINA CRAFT — cinematic menu and mobile polish */
+#mainMenu{isolation:isolate;overflow:hidden}
+#mainMenu:before{content:"";position:absolute;inset:0;z-index:-2;background:
+ radial-gradient(ellipse at 76% 25%,#8be9a52b,transparent 28%),
+ radial-gradient(ellipse at 85% 80%,#32a9e533,transparent 30%),
+ linear-gradient(115deg,#06101bea 0%,#071725b8 48%,#07111b66 100%)}
+.menu-atmosphere{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.menu-atmosphere:before,.menu-atmosphere:after{content:"";position:absolute;width:34vw;height:34vw;min-width:220px;min-height:220px;border:1px solid #a7ef9b22;transform:rotate(45deg);animation:floatCube 18s ease-in-out infinite}
+.menu-atmosphere:before{right:10%;top:12%;box-shadow:0 0 70px #74d76a18,inset 0 0 55px #74d76a12}
+.menu-atmosphere:after{right:27%;bottom:-22%;width:24vw;height:24vw;animation-delay:-8s}
+.menu-atmosphere span{position:absolute;width:7px;height:7px;background:#b8f58b;border-radius:2px;box-shadow:0 0 16px #9cff7d;opacity:.5;animation:drift 7s ease-in-out infinite}
+.menu-atmosphere span:nth-child(1){right:16%;top:24%}.menu-atmosphere span:nth-child(2){right:38%;top:60%;animation-delay:-2s}
+.menu-atmosphere span:nth-child(3){right:8%;top:70%;animation-delay:-4s}.menu-atmosphere span:nth-child(4){right:52%;top:18%;animation-delay:-5s}
+@keyframes floatCube{0%,100%{translate:0 0;rotate:45deg}50%{translate:0 -18px;rotate:52deg}}
+@keyframes drift{0%,100%{transform:translateY(0);opacity:.25}50%{transform:translateY(-28px);opacity:.9}}
+.menu{animation:menuEnter .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes menuEnter{from{opacity:0;transform:translateY(24px) scale(.98)}to{opacity:1;transform:none}}
+.eyebrow{display:flex;align-items:center;gap:9px}
+.eyebrow:before{content:"";width:22px;height:2px;background:#9be96c;box-shadow:0 0 12px #9be96c}
+.logo{letter-spacing:-4px;background:linear-gradient(180deg,#fff 5%,#dce8e7 56%,#9fb5b0 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo span{background:linear-gradient(180deg,#c8ff8d,#63c743 65%,#348b35);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{position:relative;overflow:hidden}
+.btn:before{content:"";position:absolute;inset:0;transform:translateX(-120%);background:linear-gradient(110deg,transparent,#ffffff20,transparent);transition:transform .55s}
+.btn:hover:before{transform:translateX(120%)}
+#introScreen{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 44%,#183b2c,#07131d 58%,#03080e);transition:opacity .7s ease,visibility .7s ease}
+#introScreen.done{opacity:0;visibility:hidden;pointer-events:none}
+.intro-glow{position:absolute;width:min(64vw,420px);aspect-ratio:1;border-radius:50%;background:#71d84c1c;filter:blur(55px);animation:introPulse 2s ease-in-out infinite}
+.intro-mark{position:relative;font-size:clamp(38px,9vw,76px);font-weight:1000;letter-spacing:-3px;text-shadow:0 5px 0 #15291b,0 12px 35px #000b;animation:introRise .8s ease both}
+.intro-mark span{color:#8ee35e}
+.intro-loading{position:relative;width:170px;height:4px;background:#ffffff20;border-radius:9px;overflow:hidden}
+.intro-loading i{display:block;width:45%;height:100%;border-radius:9px;background:linear-gradient(90deg,#61bd43,#d8ff9a);animation:loadingSweep 1.5s ease-in-out infinite}
+.intro-caption{position:relative;color:#b9d1c0;font-size:10px;letter-spacing:4px}
+#skipIntro{position:absolute;right:22px;bottom:22px;background:#ffffff12;border:1px solid #ffffff35;color:#eaf5ee;border-radius:20px;padding:8px 17px;font-size:10px;letter-spacing:2px}
+@keyframes introRise{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes introPulse{50%{transform:scale(1.18);opacity:.65}}
+@keyframes loadingSweep{from{transform:translateX(-110%)}to{transform:translateX(240%)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@media(max-width:700px){.menu-atmosphere:before{right:-8%;top:7%;width:70vw;height:70vw}.menu-atmosphere:after{right:15%;bottom:-8%;width:45vw;height:45vw}.logo{font-size:clamp(56px,16vw,82px)}}
+
+</style>
+</head>
+
+<body>
+<div id="introScreen" aria-label="SINA CRAFT intro">
+ <div class="intro-glow"></div>
+ <div class="intro-mark">SINA <span>CRAFT</span></div>
+ <div class="intro-loading"><i></i></div>
+ <div class="intro-caption">A WORLD OF YOUR OWN</div>
+ <button id="skipIntro" type="button">SKIP</button>
+</div>
+<div id="game"></div>
+
+<section class="screen" id="mainMenu">
+ <div class="menu-atmosphere"><span></span><span></span><span></span><span></span></div>
+ <div class="menu">
+  <div class="eyebrow">AN INFINITE CREATIVE SANDBOX</div>
+  <div class="logo">SINA<br><span>CRAFT</span></div>
+  <div class="subtitle">EXPLORE · BUILD · CREATE</div>
+
+  <div class="menuButtons">
+   <button class="btn primary" data-action="newWorldSetup">SINGLEPLAYER <span class="hint">▶</span></button>
+   <button class="btn" data-action="continue">CONTINUE WORLD <span class="hint">↗</span></button>
+   <button class="btn" data-action="worlds">WORLD MANAGER <span class="hint">▦</span></button>
+   <button class="btn secondary" data-action="options">SETTINGS <span class="hint">⚙</span></button>
+   <button class="btn" data-action="help">HOW TO PLAY <span class="hint">?</span></button>
+  </div>
+
+  <div class="footer">
+   SINA CRAFT · BUILD YOUR OWN WORLD<br>
+   DESIGNED BY SINA NAZERI
+  </div>
+ </div>
+</section>
+
+<section class="screen" id="settings" style="display:none">
+ <div class="panel">
+  <h2>SETTINGS</h2>
+  <p class="desc">Tune the world to match your device.</p>
+
+  <label>GRAPHICS QUALITY <span id="qualityValue">Balanced</span></label>
+  <select id="quality">
+   <option value="low">Fast</option>
+   <option value="medium" selected>Balanced</option>
+   <option value="high">Fancy</option>
+  </select>
+
+  <label>RENDER DISTANCE <span id="distanceValue">4 chunks</span></label>
+  <select id="distance">
+   <option value="1">Short — 3 × 3</option>
+   <option value="2" selected>Normal — 5 × 5</option>
+   <option value="3">Far — 7 × 7</option>
+   <option value="4">Huge — 9 × 9</option>
+   <option value="5">Extreme — 11 × 11</option>
+  </select>
+
+  <label>MOUSE SENSITIVITY <span id="sensitivityValue">5</span></label>
+  <input id="sensitivity" type="range" min="1" max="10" value="6">
+
+  <div class="panelActions">
+   <button class="btn primary" data-action="apply">APPLY</button>
+   <button class="btn" data-action="settingsBack">BACK</button>
+  </div>
+ </div>
+</section>
+
+<section class="screen" id="worldSelect" style="display:none">
+ <div class="panel">
+  <h2>WORLD MANAGER</h2>
+  <p class="desc" id="worldStatus">Checking local save…</p>
+
+  <label>WORLD NAME</label>
+  <input id="worldNameInput" type="text" maxlength="24" value="SINA WORLD">
+  <label>GAME MODE <span id="modeHint">Gather resources and survive</span></label>
+  <select id="gameMode">
+   <option value="survival">SURVIVAL — Gather & build</option>
+   <option value="creative">CREATIVE — Unlimited blocks & fly</option>
+   <option value="adventure">ADVENTURE — Explore & discover</option>
+  </select>
+  <label>WORLD <span style="color:#a8e28e">ONE CONNECTED WORLD</span></label>
+  <p class="desc" style="margin:0 0 8px">Explore the Overworld, find villages, and travel to the Nether and The End within the same world.</p>
+  <div class="panelActions">
+   <button class="btn primary" data-action="continue">LOAD WORLD</button>
+   <button class="btn" data-action="new">NEW WORLD</button>
+  </div>
+  <div class="panelActions">
+   <button class="btn" data-action="menu">BACK TO MENU</button>
+  </div>
+ </div>
+</section>
+
+<section class="screen" id="pause" style="display:none">
+ <div class="panel">
+  <h2>GAME PAUSED</h2>
+  <p class="desc">Your world is waiting for you.</p>
+
+  <button class="btn primary" data-action="resume">RESUME GAME <span class="hint">ESC</span></button>
+  <div style="height:9px"></div>
+  <button class="btn" data-action="save">SAVE WORLD</button>
+  <button class="btn" data-action="weather">CHANGE WEATHER</button>
+  <div style="height:9px"></div>
+  <button class="btn" data-action="options">SETTINGS</button>
+  <div style="height:9px"></div>
+  <button class="btn" data-action="exit">SAVE & MAIN MENU</button>
+ </div>
+</section>
+
+<section class="screen" id="help" style="display:none">
+ <div class="panel">
+  <h2>HOW TO PLAY</h2>
+  <p class="desc">Explore forests, deserts, snowy peaks, swamps and distant dimensions.</p>
+  <p>W A S D — <span style="color:#a8e28e">Move</span></p>
+  <p>SPACE — <span style="color:#a8e28e">Jump</span></p>
+  <p>SHIFT — <span style="color:#a8e28e">Sprint</span></p>
+  <p>LEFT CLICK — <span style="color:#a8e28e">Break block</span></p>
+  <p>RIGHT CLICK — <span style="color:#a8e28e">Place block</span></p>
+  <p>1–8 — <span style="color:#a8e28e">Select block</span></p>
+  <p>F — <span style="color:#a8e28e">Attack hostile mobs</span></p>
+  <p>E — <span style="color:#a8e28e">Eat food</span></p>
+  <p>Q — <span style="color:#a8e28e">Switch pickaxe / sword</span></p>
+  <p>R — <span style="color:#a8e28e">Change weather</span></p>
+  <p>Mobile — <span style="color:#a8e28e">Drag screen to look around</span></p>
+  <p>ESC — <span style="color:#a8e28e">Pause / Resume</span></p>
+  <div class="panelActions">
+   <button class="btn primary" data-action="helpBack">GOT IT</button>
+  </div>
+ </div>
+</section>
+
+<div id="hud">
+ <strong>SINA CRAFT</strong><br>
+ <span id="coords">0 / 0</span><br>
+ <span id="chunkInfo">Generating world…</span>
+ <div id="survivalStats"><div><b>HEALTH</b><span id="healthText">100%</span></div><div class="statTrack"><i id="healthFill"></i></div><div><b>HUNGER</b><span id="hungerText">100%</span></div><div class="statTrack hungerTrack"><i id="hungerFill"></i></div><div id="foodCount">FOOD · 8</div></div>
+</div>
+
+<div id="pauseBadge">ESC · MENU</div>
+<div id="crosshair"></div>
+<div id="hotbar"></div>
+<div id="notice"></div>
+
+<div id="touch">
+ <button class="empty"></button>
+ <button data-key="KeyW">▲</button>
+ <button class="empty"></button>
+ <button data-key="KeyA">◀</button>
+ <button data-key="KeyS">▼</button>
+ <button data-key="KeyD">▶</button>
+</div>
+
+<div id="mobileActions">
+ <button data-action="jump">JUMP</button>
+ <button data-action="break">MINE</button>
+ <button data-action="place">BUILD</button>
+ <button data-action="attack">ATTACK</button>
+ <button data-action="eat">EAT</button>
+ <button data-action="tool" id="toolButton">PICKAXE</button>
+</div>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+/* -------------------------
+   ENGINE
+------------------------- */
+
+const $=id=>document.getElementById(id);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x83c9ed);
+scene.fog=new THREE.Fog(0x83c9ed,65,175);
+
+const camera=new THREE.PerspectiveCamera(
+ 75,innerWidth/innerHeight,.1,400
+);
+
+const renderer=new THREE.WebGLRenderer({
+ antialias:false,
+ powerPreference:'high-performance'
+});
+
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.0));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+renderer.shadowMap.enabled=false;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+$('game').appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xeaf6ff,0x536044,1.55));
+
+const sun=new THREE.DirectionalLight(0xfff2d5,2.0);
+sun.position.set(60,100,30);
+sun.castShadow=false;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-90;
+sun.shadow.camera.right=90;
+sun.shadow.camera.top=90;
+sun.shadow.camera.bottom=-90;
+sun.shadow.camera.near=1;
+sun.shadow.camera.far=260;
+sun.shadow.bias=-0.00025;
+sun.shadow.normalBias=0.025;
+scene.add(sun);
+
+/* -------------------------
+   BLOCKS
+------------------------- */
+
+const types={
+ grass:{name:'Grass',color:0x69ad45},
+ dirt:{name:'Dirt',color:0x875331},
+ stone:{name:'Stone',color:0x858b8c},
+ wood:{name:'Wood',color:0x89572f},
+ leaves:{name:'Leaves',color:0x397e43},
+ sand:{name:'Sand',color:0xd8c17b},
+ brick:{name:'Brick',color:0xa94d3e},
+ glass:{name:'Glass',color:0x9bd9e8},
+ planks:{name:'Planks',color:0xb9854b},
+ obsidian:{name:'Obsidian',color:0x30233f},
+ netherrack:{name:'Netherrack',color:0x873d36},
+ endstone:{name:'End Stone',color:0xd8d39a},
+ glowstone:{name:'Glowstone',color:0xf5c76c},
+ bedrock:{name:'Bedrock',color:0x343638}
+};
+
+const materials={};
+
+// Small procedural pixel textures keep the classic block style while adding detail.
+function makeBlockTexture(color,seedOffset,kind,face='all'){
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=16;
+ const ctx=canvas.getContext('2d');
+ const base=new THREE.Color(color);
+ const rgb=[Math.round(base.r*255),Math.round(base.g*255),Math.round(base.b*255)];
+ let n=seedOffset*7919+17+(face==='top'?101:face==='bottom'?203:0);
+ const rand=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296};
+ const shade=(v)=>Math.max(0,Math.min(255,v));
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+  let c=rgb.slice();
+  if(kind==='grass' && face==='side' && y<4)c=[91,157,57];
+  if(kind==='grass' && face==='bottom')c=[126,79,47];
+  if(kind==='wood' && face!=='top' && face!=='bottom'){
+   const stripe=(x%4===0||x%4===1)?-13:7;
+   c=c.map(v=>shade(v+stripe));
+  }
+  if(kind==='leaves'){
+   const leaf=rand()>.22?12:-25;c=c.map(v=>shade(v+leaf));
+  }
+  if(kind==='glowstone'){
+   const glow=rand()>.72?35:-10;c=c.map(v=>shade(v+glow));
+  }
+  if(kind==='bedrock'){
+   const patch=rand()>.58?28:-25;c=c.map(v=>shade(v+patch));
+  }
+  if(kind==='dirt' && rand()>.84)c=c.map(v=>shade(v+22));
+  if(kind==='stone' && rand()>.86)c=c.map(v=>shade(v-24));
+  const variation=Math.floor((rand()-.5)*(kind==='grass'?42:kind==='stone'?34:28));
+  c=c.map(v=>shade(v+variation));
+  ctx.fillStyle=`rgb(${c[0]},${c[1]},${c[2]})`;
+  ctx.fillRect(x,y,1,1);
+ }
+ if(kind==='brick'){
+  ctx.fillStyle='rgba(55,30,24,.55)';
+  for(let y=0;y<16;y+=4){ctx.fillRect(0,y,16,1);ctx.fillRect((y%8===0)?0:4,y+2,1,2);ctx.fillRect((y%8===0)?8:12,y+2,1,2);}
+ }
+ if(kind==='planks'){
+  ctx.fillStyle='rgba(70,42,20,.28)';for(let y=3;y<16;y+=4)ctx.fillRect(0,y,16,1);
+ }
+ const tex=new THREE.CanvasTexture(canvas);
+ tex.colorSpace=THREE.SRGBColorSpace;
+ tex.magFilter=THREE.NearestFilter;
+ tex.minFilter=THREE.NearestMipmapNearestFilter;
+ tex.generateMipmaps=true;
+ tex.anisotropy=1;
+ return tex;
+}
+
+let textureIndex=1;
+for(const id in types){
+ const color=types[id].color;
+ const sideMap=makeBlockTexture(color,textureIndex,id,id==='grass'?'side':'all');
+ const topMap=makeBlockTexture(color,textureIndex,id,'top');
+ const bottomMap=makeBlockTexture(color,textureIndex,id,'bottom');
+ const makeMat=(map)=>new THREE.MeshStandardMaterial({
+  color:0xffffff,map,roughness:.96,metalness:0,
+  transparent:id==='glass',opacity:id==='glass'?.68:1,
+  depthWrite:id!=='glass'
+ });
+ // BoxGeometry face order: +X, -X, +Y, -Y, +Z, -Z.
+ materials[id]=[makeMat(sideMap),makeMat(sideMap),makeMat(topMap),makeMat(bottomMap),makeMat(sideMap),makeMat(sideMap)];
+ textureIndex++;
+}
+
+const cube=new THREE.BoxGeometry(1,1,1);
+
+/* -------------------------
+   WORLD DATA
+------------------------- */
+
+const CHUNK=16;
+const chunks=new Map();
+const worldBlocks=new Map();
+const edits=new Map();
+
+let renderDistance=2;
+let selected='grass';
+let gameActive=false;
+let paused=false;
+let pointerLocked=false;
+let worldName='SINA WORLD';
+let gameMode='survival';
+let seed=78321;
+let lastCX=99999;
+let lastCZ=99999;
+let buildQueue=[];
+let clock=0;
+let frame=0;
+let lastRegion='overworld';
+let lastMoveTime=performance.now();
+let touchLook=null;
+let stepBob=0;
+let health=100,hunger=100,food=8;
+let survivalTick=0,attackCooldown=0,weatherMode='clear',weatherTick=0;
+let selectedTool='pickaxe';
+
+const player={
+ x:0,y:12,z:0,
+ vy:0,yaw:0,pitch:0,
+ grounded:false
+};
+
+const inventory={
+ grass:64,dirt:64,stone:64,wood:32,leaves:32,sand:32,brick:32,glass:32,
+ planks:32,obsidian:16,netherrack:32,endstone:32,glowstone:16,bedrock:0
+};
+
+const keys={};
+
+const blockKey=(x,y,z)=>`${x},${y},${z}`;
+const chunkKey=(x,z)=>`${x},${z}`;
+const floorChunk=n=>Math.floor(n/CHUNK);
+
+/* -------------------------
+   TERRAIN GENERATION
+------------------------- */
+
+function noise(x,z){
+ const v=Math.sin(x*127.1+z*311.7+seed)*43758.5453;
+ return v-Math.floor(v);
+}
+
+function regionAt(x,z){
+ // Biomes are laid out as connected exploration zones around the spawn.
+ if(x>=180)return 'nether';
+ if(x<=-180)return 'end';
+ if(z>=100 && Math.abs(x)<80)return 'village';
+ if(x>=70 && x<180 && z<100)return 'desert';
+ if(x<=-70 && x>-180)return 'snow';
+ if(z<=-80 && Math.abs(x)<180)return 'swamp';
+ if(x>=85 && x<180 && z>=35 && z<100)return 'mountains';
+ if(Math.abs(x)<70 && z<100)return 'forest';
+ return 'overworld';
+}
+function terrain(x,z){
+ const region=regionAt(x,z);
+ if(region==='nether')return Math.floor(9+Math.sin(x*.11)*2+Math.cos(z*.12)*2+noise(x,z)*2);
+ if(region==='end'){const d=Math.hypot(x+210,z);return Math.floor(5+Math.max(0,13-d*.12)+Math.sin(x*.12)*1.5+noise(x,z)*1.5)}
+ const broad=Math.sin(x*.025)*1.8+Math.cos(z*.027)*1.8;
+ const detail=Math.sin((x+z)*.018)*1.2+(noise(x*.45,z*.45)-.5)*.9;
+ if(region==='desert')return Math.max(7,Math.floor(9+broad*.45+detail*.3));
+ if(region==='snow')return Math.max(9,Math.floor(13+broad*2.2+detail*1.3));
+ if(region==='mountains')return Math.max(10,Math.floor(17+Math.sin(x*.06)*5+Math.cos(z*.055)*4+detail*2));
+ if(region==='swamp')return Math.max(6,Math.floor(8+broad*.55+detail*.35));
+ return Math.max(7,Math.floor(10+broad+detail));
+}
+function baseBlock(x,y,z){
+ const h=terrain(x,z),region=regionAt(x,z);
+ if(y<0||y>h)return null;
+ if(y===0)return 'bedrock';
+ if(region==='nether')return y===h||y>=h-2?'netherrack':'stone';
+ if(region==='end')return y===h||y>=h-2?'endstone':'stone';
+ if(y===h){
+  if(region==='desert')return 'sand';
+  if(region==='snow')return 'snow';
+  if(region==='swamp')return 'mud';
+  if(region==='mountains'&&h>20)return 'stone';
+  if(region==='forest')return 'moss';
+  return 'grass';
+ }
+ if(y>=h-2){
+  if(region==='desert')return 'sand';
+  if(region==='snow')return 'ice';
+  if(region==='swamp')return 'mud';
+  return 'dirt';
+ }
+ return 'stone';
+}
+function getBlock(x,y,z){
+ const k=blockKey(x,y,z);
+ return edits.has(k)?edits.get(k):baseBlock(x,y,z);
+}
+
+/* -------------------------
+   CHUNK BUILDER
+------------------------- */
+
+function buildChunk(cx,cz){
+
+ const id=chunkKey(cx,cz);
+ if(chunks.has(id))return;
+
+ const blockMap=new Map();
+
+ function put(x,y,z,type){
+  if(type)blockMap.set(blockKey(x,y,z),type);
+ }
+
+ for(let x=cx*CHUNK;x<(cx+1)*CHUNK;x++){
+  for(let z=cz*CHUNK;z<(cz+1)*CHUNK;z++){
+
+   const h=terrain(x,z);
+
+   // Full solid columns with an unbreakable bedrock layer prevent caves/holes
+   // from appearing as accidental gaps in this simplified voxel terrain.
+   for(let by=0;by<=h;by++) put(x,by,z,baseBlock(x,by,z));
+
+   // Village paths sit directly on the surface.
+   if(regionAt(x,z)==='village'){
+    const lx=((x%32)+32)%32,lz=((z%32)+32)%32;
+    if(lx===15||lx===16||lz===15||lz===16)put(x,h,z,'brick');
+   }
+   // Trees stay inside their own chunk.
+   if(
+    x%CHUNK>=2&&x%CHUNK<=13&&
+    z%CHUNK>=2&&z%CHUNK<=13&&
+    noise(x+200,z+300)>(regionAt(x,z)==='forest'?.945:.972)&&h>5&&
+    !['desert','nether','end'].includes(regionAt(x,z))
+   ){
+
+    for(let y=1;y<=4;y++){
+     put(x,h+y,z,'wood');
+    }
+
+    for(let dx=-2;dx<=2;dx++){
+     for(let dz=-2;dz<=2;dz++){
+      for(let dy=3;dy<=5;dy++){
+       if(Math.abs(dx)+Math.abs(dz)+Math.abs(dy-4)<5){
+        put(x+dx,h+dy,z+dz,'leaves');
+       }
+      }
+     }
+    }
+   }
+   if(regionAt(x,z)==='desert' && noise(x+710,z+910)>.986){
+    for(let cy=1;cy<=3;cy++)put(x,h+cy,z,'cactus');
+   }
+  }
+ }
+
+ // Add complete generated village cottages above the terrain surface.
+ if(regionAt(cx*CHUNK+8,cz*CHUNK+8)==='village'){
+  const hx=Math.floor((cx*CHUNK+8)/32)*32+5;
+  const hz=Math.floor((cz*CHUNK+8)/32)*32+5;
+  if(floorChunk(hx)===cx&&floorChunk(hz)===cz){
+   const fy=terrain(hx+3,hz+3)+1;
+   for(let dx=0;dx<7;dx++)for(let dz=0;dz<7;dz++){
+    put(hx+dx,fy,hz+dz,'planks');
+    for(let dy=1;dy<=3;dy++){
+     if(dx===0||dx===6||dz===0||dz===6){
+      const isWindow=dy===2&&((dx===3&&(dz===0||dz===6))||(dz===3&&(dx===0||dx===6)));
+      put(hx+dx,fy+dy,hz+dz,isWindow?'glass':'wood');
+     }
+    }
+   }
+   for(let dx=0;dx<7;dx++)for(let dz=0;dz<7;dz++){
+    if(dx===3||dz===3||dx===2||dx===4||dz===2||dz===4)put(hx+dx,fy+4,hz+dz,'brick');
+   }
+   put(hx+3,fy+1,hz,'wood');
+  }
+ }
+
+ // Restore user-built and user-removed blocks.
+ for(const [k,type] of edits){
+  const [x,y,z]=k.split(',').map(Number);
+
+  if(floorChunk(x)===cx&&floorChunk(z)===cz){
+   if(type===null)blockMap.delete(k);
+   else blockMap.set(k,type);
+  }
+ }
+
+ const byType={};
+ for(const t in types)byType[t]=[];
+
+ const localKeys=[];
+
+ for(const [k,type] of blockMap){
+  const [x,y,z]=k.split(',').map(Number);
+
+  if(byType[type]){
+   byType[type].push(new THREE.Vector3(x,y,z));
+   localKeys.push(k);
+   worldBlocks.set(k,type);
+  }
+ }
+
+ const group=new THREE.Group();
+ const dummy=new THREE.Object3D();
+
+ for(const type in byType){
+
+  const positions=byType[type];
+  if(!positions.length)continue;
+
+  const mesh=new THREE.InstancedMesh(
+   cube,materials[type],positions.length
+  );
+
+  mesh.userData.type=type;
+
+  positions.forEach((p,i)=>{
+   dummy.position.copy(p);
+   dummy.updateMatrix();
+   mesh.setMatrixAt(i,dummy.matrix);
+  });
+
+  mesh.instanceMatrix.needsUpdate=true;
+  mesh.frustumCulled=true;
+  mesh.castShadow=false;
+  mesh.receiveShadow=false;
+  group.add(mesh);
+ }
+
+ scene.add(group);
+
+ chunks.set(id,{
+  group,
+  blocks:localKeys,
+  cx,cz
+ });
+}
+
+function unloadChunk(id){
+
+ const chunk=chunks.get(id);
+ if(!chunk)return;
+
+ scene.remove(chunk.group);
+
+ for(const mesh of chunk.group.children){
+  mesh.dispose?.();
+ }
+
+ for(const k of chunk.blocks){
+  worldBlocks.delete(k);
+ }
+
+ chunks.delete(id);
+}
+
+/* -------------------------
+   CHUNK LOADING QUEUE
+------------------------- */
+
+function queueWorld(){
+
+ const cx=floorChunk(player.x);
+ const cz=floorChunk(player.z);
+
+ if(cx===lastCX&&cz===lastCZ)return;
+
+ lastCX=cx;
+ lastCZ=cz;
+
+ const wanted=new Set();
+ buildQueue=[];
+
+ for(let ring=0;ring<=renderDistance;ring++){
+
+  for(let x=-ring;x<=ring;x++){
+   for(let z=-ring;z<=ring;z++){
+
+    if(Math.max(Math.abs(x),Math.abs(z))!==ring)continue;
+
+    const id=chunkKey(cx+x,cz+z);
+
+    wanted.add(id);
+
+    if(!chunks.has(id)){
+     buildQueue.push([cx+x,cz+z]);
+    }
+   }
+  }
+ }
+
+ for(const id of [...chunks.keys()]){
+  if(!wanted.has(id))unloadChunk(id);
+ }
+
+ $('chunkInfo').textContent=`CHUNKS ${chunks.size} · LOADING`;
+}
+
+function processBuildQueue(){
+
+ let count=0;
+
+ while(buildQueue.length&&count<2){
+  const [x,z]=buildQueue.shift();
+  buildChunk(x,z);
+  count++;
+ }
+
+ if(!buildQueue.length){
+  $('chunkInfo').textContent=`${gameMode.toUpperCase()} · ${regionAt(player.x,player.z).toUpperCase()} · ${chunks.size} CHUNKS`;
+ }
+}
+
+/* -------------------------
+   MOBS: COWS, SHEEP, PIGS, CHICKENS AND VILLAGERS
+------------------------- */
+const mobRoot=new THREE.Group();
+scene.add(mobRoot);
+const mobs=[];
+const mobMaterials={
+ white:new THREE.MeshStandardMaterial({color:0xf0eee6,roughness:1}),
+ black:new THREE.MeshStandardMaterial({color:0x292a2a,roughness:1}),
+ brown:new THREE.MeshStandardMaterial({color:0x8b5734,roughness:1}),
+ pink:new THREE.MeshStandardMaterial({color:0xe6a0a0,roughness:1}),
+ wool:new THREE.MeshStandardMaterial({color:0xe9e5d8,roughness:1}),
+ skin:new THREE.MeshStandardMaterial({color:0xc58d68,roughness:1}),
+ robe:new THREE.MeshStandardMaterial({color:0x79634b,roughness:1}),
+ zombie:new THREE.MeshStandardMaterial({color:0x4c9a54,roughness:1}),
+ eye:new THREE.MeshStandardMaterial({color:0x171717}),
+ hoof:new THREE.MeshStandardMaterial({color:0x49423a})
+};
+function mobPart(group,material,x,y,z,sx,sy,sz){
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);
+ mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;
+}
+function makeMob(kind,x,z){
+ const g=new THREE.Group();
+ const animal=kind!=='villager';
+ const bodyMat=kind==='zombie'?mobMaterials.zombie:kind==='cow'?mobMaterials.white:kind==='sheep'?mobMaterials.wool:kind==='pig'?mobMaterials.pink:kind==='chicken'?mobMaterials.white:mobMaterials.robe;
+ const bodyY=kind==='chicken'?.62:kind==='villager'?1.15:.82;
+ mobPart(g,bodyMat,0,bodyY,0,kind==='villager'?.58:.9,kind==='chicken'?.48:.72,kind==='villager'?.42:.55);
+ if(kind==='cow'){
+  for(const [a,b] of [[-.24,.1],[.2,-.1],[-.1,-.2],[.25,.18]])mobPart(g,mobMaterials.black,a,.9,b,.19,.18,.08);
+ }
+ if(kind==='sheep'){
+  for(let i=0;i<5;i++)mobPart(g,mobMaterials.white,(i-2)*.16,1.12,(i%2?-.16:.16),.24,.22,.24);
+ }
+ const headMat=kind==='zombie'?mobMaterials.zombie:kind==='villager'?mobMaterials.skin:kind==='cow'?mobMaterials.white:kind==='pig'?mobMaterials.pink:kind==='chicken'?mobMaterials.white:mobMaterials.skin;
+ const headY=kind==='villager'?1.85:kind==='chicken'?1.0:1.22;
+ mobPart(g,headMat,0,headY,-.36,kind==='villager'?.48:.42,kind==='chicken'?.34:.4,.4);
+ if(kind==='villager'||kind==='zombie'){
+  mobPart(g,kind==='zombie'?mobMaterials.black:mobMaterials.skin,0,headY-.12,-.59,.13,.22,.18);
+  mobPart(g,mobMaterials.brown,0,2.08,-.36,.5,.12,.43);
+ } else if(kind==='cow'){
+  mobPart(g,mobMaterials.pink,0,1.15,-.58,.24,.14,.12);
+  mobPart(g,mobMaterials.white,-.15,1.48,-.4,.08,.18,.08);mobPart(g,mobMaterials.white,.15,1.48,-.4,.08,.18,.08);
+ } else if(kind==='pig'){
+  mobPart(g,mobMaterials.pink,0,headY-.08,-.59,.26,.18,.12);
+ } else if(kind==='chicken'){
+  mobPart(g,mobMaterials.pink,0,.94,-.61,.18,.1,.12);
+  mobPart(g,mobMaterials.brown,0,1.22,-.36,.12,.13,.12);
+ }
+ // Simple pixel eyes on both sides of the face.
+ mobPart(g,mobMaterials.eye,-.11,headY+.04,-.565,.055,.07,.025);
+ mobPart(g,mobMaterials.eye,.11,headY+.04,-.565,.055,.07,.025);
+ const legMat=kind==='chicken'?mobMaterials.pink:mobMaterials.hoof;
+ const legY=kind==='villager'?.38:.28;
+ const legH=kind==='villager'?.75:.52;
+ const legs=[];
+ for(const [lx,lz] of [[-.27,-.17],[.27,-.17],[-.27,.17],[.27,.17]]){
+  legs.push(mobPart(g,legMat,lx,legY,lz,.16,legH,.16));
+ }
+ const ground=terrain(Math.round(x),Math.round(z));
+ g.position.set(x,ground+.02,z);
+ mobRoot.add(g);
+ mobs.push({group:g,kind,legs,phase:Math.random()*6.28,originX:x,originZ:z,angle:Math.random()*6.28,turn:2+Math.random()*5,speed:kind==='villager'?.008:kind==='zombie'?.018:.012,hp:kind==='zombie'?3:1,hostile:kind==='zombie'});
+}
+function spawnMobs(){
+ for(const m of mobs)mobRoot.remove(m.group);
+ mobs.length=0;
+ const kinds=['cow','sheep','pig','chicken','cow','sheep','chicken'];
+ kinds.forEach((kind,i)=>{
+  const a=i*2.399,dist=7+(i%3)*4;
+  makeMob(kind,Math.cos(a)*dist,Math.sin(a)*dist);
+ });
+ // Villagers live in the village district, not in a separate world.
+ makeMob('villager',-12,84);
+ makeMob('villager',-7,88);
+ makeMob('villager',-17,91);
+ // Hostile night creatures spawn away from the starting point.
+ makeMob('zombie',12,13);makeMob('zombie',-15,17);makeMob('zombie',18,-12);
+}
+function updateMobs(){
+ for(const m of [...mobs]){
+  m.phase+=.045;
+  if(m.hostile){
+   const dx=player.x-m.group.position.x,dz=player.z-m.group.position.z;
+   const d=Math.hypot(dx,dz);
+   if(d<26&&d>.9){m.group.position.x+=(dx/d)*m.speed*1.6;m.group.position.z+=(dz/d)*m.speed*1.6;m.group.rotation.y=Math.atan2(dx,dz);}
+   if(d<1.45&&gameMode==='survival'&&Math.random()<.018){damagePlayer(7);}
+  }else{
+   m.turn-=.016;
+   if(m.turn<=0){m.angle+=(Math.random()-.5)*2.5;m.turn=2+Math.random()*5;}
+   if(m.kind!=='villager'||Math.hypot(player.x-m.group.position.x,player.z-m.group.position.z)<28){m.group.position.x+=Math.sin(m.angle)*m.speed;m.group.position.z+=Math.cos(m.angle)*m.speed;}
+   if(m.kind==='villager'){m.group.position.x=Math.max(-28,Math.min(28,m.group.position.x));m.group.position.z=Math.max(78,Math.min(110,m.group.position.z));}
+   else if(Math.hypot(m.group.position.x-m.originX,m.group.position.z-m.originZ)>9)m.angle+=Math.PI*.8;
+   m.group.rotation.y=m.angle;
+  }
+  m.group.position.y=terrain(Math.round(m.group.position.x),Math.round(m.group.position.z))+.02;
+  m.legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(m.phase+(i%2)*Math.PI)*.35;});
+ }
+}
+
+/* -------------------------
+   WATER AND SKY
+------------------------- */
+
+const water=new THREE.Mesh(
+ new THREE.PlaneGeometry(1200,1200),
+ new THREE.MeshStandardMaterial({
+  color:0x287fb5,
+  transparent:true,
+  opacity:.78,
+  roughness:.24,
+  metalness:.12
+ })
+);
+
+water.rotation.x=-Math.PI/2;
+water.position.y=4.2;
+scene.add(water);
+
+const sunBall=new THREE.Mesh(
+ new THREE.SphereGeometry(7,24,16),
+ new THREE.MeshBasicMaterial({color:0xffe6a5})
+);
+
+sunBall.position.set(-100,125,-160);
+scene.add(sunBall);
+
+// A decorative low-poly End dragon circling the distant End island.
+const endDragon=new THREE.Group();
+const dragonMat=new THREE.MeshStandardMaterial({color:0x241a35,roughness:.78});
+const dragonWingMat=new THREE.MeshStandardMaterial({color:0x392348,side:THREE.DoubleSide,roughness:.85});
+const dragonBody=new THREE.Mesh(new THREE.BoxGeometry(2.8,.85,1.05),dragonMat);
+endDragon.add(dragonBody);
+const dragonHead=new THREE.Mesh(new THREE.BoxGeometry(.9,.65,.7),dragonMat);
+dragonHead.position.set(1.8,.15,0);endDragon.add(dragonHead);
+for(let i=0;i<4;i++){
+ const tail=new THREE.Mesh(new THREE.BoxGeometry(.9,.34,.38),dragonMat);
+ tail.position.set(-1.55-i*.65,-.08,0);tail.rotation.z=-.08-i*.04;endDragon.add(tail);
+}
+for(const side of [-1,1]){
+ const wingGeo=new THREE.BufferGeometry();
+ const verts=side===1?[0,0,0,-.3,0,3.8,1.1,.1,1.3,0,0,0,1.1,.1,1.3,2.4,0,2.8]:[0,0,0,-.3,0,-3.8,1.1,.1,-1.3,0,0,0,1.1,.1,-1.3,2.4,0,-2.8];
+ wingGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+ wingGeo.setIndex([0,1,2,3,4,5]);wingGeo.computeVertexNormals();
+ const wing=new THREE.Mesh(wingGeo,dragonWingMat);
+ wing.position.y=.25;endDragon.add(wing);
+}
+endDragon.position.set(-100,23,0);
+scene.add(endDragon);
+
+/* -------------------------
+   SURVIVAL, COMBAT AND WEATHER
+------------------------- */
+function updateSurvivalHUD(){
+ const hf=$('healthFill'),ff=$('hungerFill');
+ if(hf)hf.style.width=health+'%';if(ff)ff.style.width=hunger+'%';
+ if($('healthText'))$('healthText').textContent=Math.round(health)+'%';
+ if($('hungerText'))$('hungerText').textContent=Math.round(hunger)+'%';
+ if($('foodCount'))$('foodCount').textContent='FOOD · '+food;
+}
+function damagePlayer(amount){
+ if(gameMode!=='survival')return;
+ health=Math.max(0,health-amount);updateSurvivalHUD();
+ if(health<=0){
+  health=100;hunger=Math.max(35,hunger);food=Math.max(0,food-2);
+  player.x=0;player.z=0;player.y=terrain(0,0)+1;player.vy=0;
+  notify('You were defeated — returned to spawn');
+  updateSurvivalHUD();updateCamera();
+ }else notify('Damage received');
+}
+function updateToolHUD(){const b=$('toolButton');if(b)b.textContent=selectedTool.toUpperCase();}
+function switchTool(){selectedTool=selectedTool==='pickaxe'?'sword':'pickaxe';updateToolHUD();notify('Equipped '+selectedTool);}
+function eatFood(){
+ if(gameMode!=='survival'){notify('Food is only used in Survival');return;}
+ if(food<=0){notify('No food left — explore to find supplies');return;}
+ if(hunger>=96&&health>=96){notify('You are already well fed');return;}
+ food--;hunger=Math.min(100,hunger+35);health=Math.min(100,health+8);
+ updateSurvivalHUD();notify('Food eaten · hunger restored');
+}
+function attackMob(){
+ if(!gameActive||paused||attackCooldown>0)return;
+ attackCooldown=18;
+ let best=null,bestD=4.2;
+ const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));
+ for(const m of mobs){if(!m.hostile)continue;
+  const dx=m.group.position.x-player.x,dz=m.group.position.z-player.z,d=Math.hypot(dx,dz);
+  const dot=(dx*forward.x+dz*forward.z)/(d||1);
+  if(d<bestD&&dot>.15){best=m;bestD=d;}
+ }
+ if(!best){notify('No hostile mob in range');return;}
+ best.hp-=selectedTool==='sword'?2:1;best.group.position.x+=Math.sin(player.yaw)*.65;best.group.position.z+=Math.cos(player.yaw)*.65;
+ if(best.hp<=0){mobRoot.remove(best.group);mobs.splice(mobs.indexOf(best),1);food=Math.min(30,food+1);notify('Hostile defeated · +1 food');updateSurvivalHUD();}
+ else notify('Hit!');
+}
+function updateSurvival(dt){
+ if(gameMode!=='survival')return;
+ survivalTick+=dt;attackCooldown=Math.max(0,attackCooldown-dt);
+ if(survivalTick>1800){survivalTick=0;hunger=Math.max(0,hunger-1);if(hunger===0)damagePlayer(2);updateSurvivalHUD();}
+}
+const weatherGroup=new THREE.Group();scene.add(weatherGroup);
+const weatherPositions=new Float32Array(360*3);
+for(let i=0;i<360;i++){weatherPositions[i*3]=(Math.random()-.5)*34;weatherPositions[i*3+1]=Math.random()*18;weatherPositions[i*3+2]=(Math.random()-.5)*34;}
+const weatherGeo=new THREE.BufferGeometry();weatherGeo.setAttribute('position',new THREE.BufferAttribute(weatherPositions,3));
+const weatherMat=new THREE.PointsMaterial({color:0xbfe8ff,size:.075,transparent:true,opacity:.65});
+const weatherPoints=new THREE.Points(weatherGeo,weatherMat);weatherGroup.add(weatherPoints);weatherPoints.visible=false;
+function cycleWeather(){weatherMode=weatherMode==='clear'?'rain':weatherMode==='rain'?'snow':'clear';weatherPoints.visible=weatherMode!=='clear';weatherMat.color.set(weatherMode==='snow'?0xffffff:0x9fdcff);weatherMat.size=weatherMode==='snow'?.12:.065;notify('Weather: '+weatherMode.toUpperCase());}
+function updateWeather(){
+ if(!weatherPoints.visible)return;
+ const a=weatherGeo.attributes.position.array;
+ for(let i=0;i<360;i++){a[i*3+1]-=weatherMode==='snow'?.035:.22;if(a[i*3+1]<0){a[i*3+1]=18;a[i*3]= (Math.random()-.5)*34;a[i*3+2]=(Math.random()-.5)*34;}}
+ weatherGeo.attributes.position.needsUpdate=true;weatherGroup.position.set(player.x,0,player.z);
+}
+
+/* -------------------------
+   PLAYER
+------------------------- */
+
+function updateCamera(){
+
+ camera.position.set(
+  player.x,
+  player.y+1.62,
+  player.z
+ );
+
+ camera.rotation.order='YXZ';
+ camera.rotation.y=player.yaw;
+ camera.rotation.x=player.pitch;
+}
+
+function move(){
+ if(!gameActive||paused){lastMoveTime=performance.now();return;}
+ const now=performance.now();
+ const dt=Math.min((now-lastMoveTime)/16.667,2.2);
+ lastMoveTime=now;
+ const sprint=!!(keys.ShiftLeft||keys.ShiftRight);
+ const speed=(sprint?.145:.095)*dt;
+ const f=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));
+ const r=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));
+ let dx=0,dz=0;
+ if(keys.KeyW){dx+=f.x;dz+=f.z;}
+ if(keys.KeyS){dx-=f.x;dz-=f.z;}
+ if(keys.KeyA){dx-=r.x;dz-=r.z;}
+ if(keys.KeyD){dx+=r.x;dz+=r.z;}
+ const len=Math.hypot(dx,dz);
+ if(len){dx=dx/len*speed;dz=dz/len*speed;stepBob+=dt*(sprint?.22:.15);}
+ const oldX=player.x,oldZ=player.z;
+ const canStand=(x,z)=>{
+  const gx=Math.round(x),gz=Math.round(z);
+  const floor=terrain(gx,gz)+1;
+  // Prevent walking through player-placed solid blocks.
+  for(const yy=Math.floor(player.y);yy<=Math.floor(player.y+1.65);yy++){
+   if(getBlock(gx,yy,gz))return false;
+  }
+  return floor<=player.y+.55 || gameMode==='creative';
+ };
+ if(canStand(player.x+dx,player.z))player.x+=dx;
+ if(canStand(player.x,player.z+dz))player.z+=dz;
+ const ground=terrain(Math.round(player.x),Math.round(player.z))+1;
+ if(gameMode==='creative'){
+  player.vy=0;
+  if(keys.Space)player.y+=.12*dt;
+  if(sprint)player.y-=.12*dt;
+  player.y=Math.max(ground,Math.min(90,player.y));
+  player.grounded=true;
+ }else{
+  player.vy-=.012*dt;
+  player.y+=player.vy*dt;
+  if(player.y<=ground){player.y=ground;player.vy=0;player.grounded=true;}
+  else player.grounded=false;
+ }
+ updateCamera();
+ queueWorld();
+ $('coords').textContent=`X ${Math.floor(player.x)} · Z ${Math.floor(player.z)} · Y ${Math.floor(player.y)} · ${gameMode.toUpperCase()} · ${regionAt(player.x,player.z).toUpperCase()}`;
+}
+
+/* -------------------------
+   BLOCK TARGETING
+------------------------- */
+
+const rayDir=new THREE.Vector3();
+
+function targetBlock(){
+
+ camera.getWorldDirection(rayDir);
+
+ let x=Math.floor(camera.position.x);
+ let y=Math.floor(camera.position.y);
+ let z=Math.floor(camera.position.z);
+
+ const sx=Math.sign(rayDir.x);
+ const sy=Math.sign(rayDir.y);
+ const sz=Math.sign(rayDir.z);
+
+ const dx=Math.abs(1/(rayDir.x||1e-9));
+ const dy=Math.abs(1/(rayDir.y||1e-9));
+ const dz=Math.abs(1/(rayDir.z||1e-9));
+
+ let mx=((sx>0?x+1:x)-camera.position.x)/(rayDir.x||1e-9);
+ let my=((sy>0?y+1:y)-camera.position.y)/(rayDir.y||1e-9);
+ let mz=((sz>0?z+1:z)-camera.position.z)/(rayDir.z||1e-9);
+
+ let previous=null;
+
+ for(let i=0;i<9;i++){
+
+  const k=blockKey(x,y,z);
+
+  if(worldBlocks.has(k)){
+   return{
+    x,y,z,previous,
+    type:worldBlocks.get(k)
+   };
+  }
+
+  previous={x,y,z};
+
+  if(mx<my&&mx<mz){
+   x+=sx;mx+=dx;
+  }else if(my<mz){
+   y+=sy;my+=dy;
+  }else{
+   z+=sz;mz+=dz;
+  }
+ }
+
+ return null;
+}
+
+// Black selection frame shown around the exact block under the crosshair.
+const targetOutline=new THREE.LineSegments(
+ new THREE.EdgesGeometry(new THREE.BoxGeometry(1.012,1.012,1.012)),
+ new THREE.LineBasicMaterial({color:0x050505,transparent:false,depthTest:true})
+);
+targetOutline.visible=false;
+targetOutline.renderOrder=10;
+scene.add(targetOutline);
+
+function updateTargetOutline(){
+ if(!gameActive||paused){targetOutline.visible=false;return;}
+ const hit=targetBlock();
+ if(!hit){targetOutline.visible=false;return;}
+ targetOutline.position.set(hit.x,hit.y,hit.z);
+ targetOutline.visible=true;
+}
+
+function rebuildChunkAt(x,z){
+
+ const cx=floorChunk(x);
+ const cz=floorChunk(z);
+ const id=chunkKey(cx,cz);
+
+ if(chunks.has(id))unloadChunk(id);
+
+ buildChunk(cx,cz);
+}
+
+function breakBlock(){
+
+ if(gameMode==='adventure'){notify('Adventure mode: block breaking is disabled');return;}
+ const hit=targetBlock();
+ if(!hit)return;
+ if(hit.type==='bedrock'||hit.y===0){notify('Bedrock cannot be broken');return;}
+
+ const k=blockKey(hit.x,hit.y,hit.z);
+
+ edits.set(k,null);
+
+ if(gameMode!=='creative')inventory[hit.type]=(inventory[hit.type]||0)+1;
+
+ rebuildChunkAt(hit.x,hit.z);
+ updateHotbar();
+}
+
+function placeBlock(){
+
+ if(gameMode==='adventure'){notify('Adventure mode: building is disabled');return;}
+ const hit=targetBlock();
+ if(!hit?.previous)return;
+
+ const p=hit.previous;
+ const k=blockKey(p.x,p.y,p.z);
+
+ if(worldBlocks.has(k)||getBlock(p.x,p.y,p.z))return;
+
+ if(
+  Math.abs(p.x-player.x)<.8&&
+  Math.abs(p.z-player.z)<.8&&
+  Math.abs(p.y-player.y)<2
+ )return;
+
+ if(gameMode!=='creative'&&(inventory[selected]||0)<=0){
+  notify('Not enough '+types[selected].name);
+  return;
+ }
+
+ edits.set(k,selected);
+ if(gameMode!=='creative')inventory[selected]--;
+
+ rebuildChunkAt(p.x,p.z);
+ updateHotbar();
+}
+
+/* -------------------------
+   HOTBAR
+------------------------- */
+
+function select(id){
+
+ if(!types[id])return;
+
+ selected=id;
+ updateHotbar();
+}
+
+function updateHotbar(){
+
+ const bar=$('hotbar');
+ bar.innerHTML='';
+
+ Object.keys(types).forEach((id,i)=>{
+
+  const slot=document.createElement('div');
+
+  slot.className='slot'+(id===selected?' active':'');
+
+  slot.innerHTML=`
+   <div class="swatch"
+    style="background:#${types[id].color.toString(16).padStart(6,'0')}">
+   </div>
+   <small>${i+1} · ${gameMode==='creative'?'∞':inventory[id]}</small>
+  `;
+
+  slot.addEventListener('click',()=>select(id));
+
+  bar.appendChild(slot);
+ });
+
+}
+
+/* -------------------------
+   MENU SYSTEM
+------------------------- */
+
+const screenIds=[
+ 'mainMenu','settings','worldSelect','pause','help'
+];
+
+function hideScreens(){
+
+ for(const id of screenIds){
+  $(id).style.display='none';
+ }
+}
+
+function showScreen(id){
+
+ hideScreens();
+ $(id).style.display='flex';
+}
+
+function updateHUD(on){
+
+ targetOutline.visible=false;
+ $('hud').style.display=on?'block':'none';
+ $('crosshair').style.display=on?'block':'none';
+ $('hotbar').style.display=on?'flex':'none';
+ $('pauseBadge').style.display=on?'block':'none';
+}
+
+function isTouch(){
+
+ return matchMedia('(pointer: coarse)').matches;
+}
+
+function startGame(){
+
+ if(!mobs.length)spawnMobs();
+ hideScreens();
+ if(gameMode==='creative'){for(const k in inventory)inventory[k]=999;}
+ updateHotbar();
+
+ gameActive=true;
+ paused=false;
+ lastMoveTime=performance.now();
+
+ updateHUD(true);
+ updateSurvivalHUD();updateToolHUD();
+ updateCamera();
+ // Build the spawn chunk immediately so the player never enters an empty world
+ // while the surrounding chunks are still being queued.
+ const spawnCX=floorChunk(player.x);
+ const spawnCZ=floorChunk(player.z);
+ const spawnChunkId=chunkKey(spawnCX,spawnCZ);
+ if(!chunks.has(spawnChunkId)) buildChunk(spawnCX,spawnCZ);
+ queueWorld();
+ updateCamera();
+ updateHotbar();
+
+ if(!isTouch()){
+  renderer.domElement.requestPointerLock?.();
+ }
+}
+
+function startNew(){
+
+ edits.clear();
+ worldBlocks.clear();
+
+ for(const id of [...chunks.keys()]){
+  unloadChunk(id);
+ }
+
+ buildQueue=[];
+ lastCX=99999;
+ lastCZ=99999;
+
+ for(const k in inventory){
+  inventory[k]=k==='bedrock'?0:(k==='grass'||k==='dirt'||k==='stone'?64:32);
+ }
+
+ seed=Math.floor(Math.random()*999999);
+ health=100;hunger=100;food=8;survivalTick=0;weatherMode='clear';
+
+ player.x=0;
+ player.z=0;
+ player.y=terrain(0,0)+1;
+ player.vy=0;
+ player.yaw=0;
+ player.pitch=0;
+ lastRegion='overworld';
+ spawnMobs();
+
+ worldName=$('worldNameInput').value.trim()||'SINA WORLD';
+ gameMode=$('gameMode').value;
+
+ startGame();
+ notify('New world created');
+}
+
+/* -------------------------
+   SAVE AND LOAD
+------------------------- */
+
+function saveGame(){
+
+ try{
+
+  const data={
+   version:5,
+   seed,
+   gameMode,
+   name:worldName,
+
+   player:{
+    x:player.x,
+    y:player.y,
+    z:player.z,
+    yaw:player.yaw,
+    pitch:player.pitch
+   },
+
+   inventory:{...inventory},
+   health,hunger,food,weatherMode,selectedTool,
+   edits:[...edits]
+  };
+
+  localStorage.setItem(
+   'SINA_CRAFT_SAVE',
+   JSON.stringify(data)
+  );
+
+  notify('World saved successfully');
+
+ }catch(e){
+
+  notify('Save failed — storage may be full');
+
+ }
+}
+
+function loadGame(){
+
+ try{
+
+  const raw=localStorage.getItem('SINA_CRAFT_SAVE');
+  if(!raw)return false;
+
+  const data=JSON.parse(raw);
+
+  if(!data.player||!Array.isArray(data.edits)){
+   return false;
+  }
+
+  seed=data.seed||78321;
+  gameMode=data.gameMode||'survival';
+  $('gameMode').value=gameMode;
+
+  edits.clear();
+
+  for(const [k,v] of data.edits){
+   edits.set(k,v);
+  }
+
+  Object.assign(player,data.player);
+  lastRegion=regionAt(player.x,player.z);
+  Object.assign(inventory,data.inventory||{});
+  health=Math.max(1,Math.min(100,Number(data.health??100)));
+  hunger=Math.max(0,Math.min(100,Number(data.hunger??100)));
+  food=Math.max(0,Number(data.food??8));
+  weatherMode=data.weatherMode||'clear';
+  selectedTool=data.selectedTool||'pickaxe';
+  updateSurvivalHUD();updateToolHUD();
+
+  worldName=data.name||'SINA WORLD';
+
+  for(const id of [...chunks.keys()]){
+   unloadChunk(id);
+  }
+
+  worldBlocks.clear();
+
+  lastCX=99999;
+  lastCZ=99999;
+
+  $('worldNameInput').value=worldName;
+
+  return true;
+
+ }catch(e){
+
+  return false;
+
+ }
+}
+
+function continueGame(){
+
+ if(!loadGame()){
+  notify('No saved world found');
+  return;
+ }
+
+ startGame();
+ notify('World loaded');
+}
+
+/* -------------------------
+   MENU ACTIONS
+------------------------- */
+
+function pauseGame(){
+
+ if(!gameActive||paused)return;
+
+ paused=true;
+ document.exitPointerLock?.();
+
+ showScreen('pause');
+}
+
+function resumeGame(){
+
+ if(!gameActive)return;
+
+ hideScreens();
+ paused=false;
+ lastMoveTime=performance.now();
+
+ if(!isTouch()){
+  renderer.domElement.requestPointerLock?.();
+ }
+}
+
+function exitGame(){
+
+ if(gameActive)saveGame();
+
+ gameActive=false;
+ paused=false;
+
+ document.exitPointerLock?.();
+
+ updateHUD(false);
+ showScreen('mainMenu');
+}
+
+function openSettings(){
+
+ showScreen('settings');
+}
+
+function applySettings(){
+
+ const quality=$('quality').value;
+
+ renderer.setPixelRatio(
+  Math.min(
+   devicePixelRatio,
+   quality==='high'?1.15:
+   quality==='medium'?.9:.65
+  )
+ );
+
+ renderDistance=Number($('distance').value);
+
+ lastCX=99999;
+ queueWorld();
+
+ if(gameActive){
+
+  hideScreens();
+  paused=false;
+
+  if(!isTouch()){
+   renderer.domElement.requestPointerLock?.();
+  }
+
+ }else{
+
+  showScreen('mainMenu');
+
+ }
+
+ notify('Settings applied');
+}
+
+function openWorlds(){
+
+ const saved=localStorage.getItem('SINA_CRAFT_SAVE');
+
+ $('worldStatus').textContent=
+  saved?
+  'A saved world is available on this device.':
+  'No saved world found on this device.';
+
+ showScreen('worldSelect');
+}
+
+function showHelp(){
+
+ showScreen('help');
+}
+
+/* -------------------------
+   BUTTON CONTROLLER
+------------------------- */
+
+function handleAction(action){
+
+ switch(action){
+
+  case'newWorldSetup':
+   openWorlds();
+   break;
+
+  case'new':
+   startNew();
+   break;
+
+  case'continue':
+   continueGame();
+   break;
+
+  case'worlds':
+   openWorlds();
+   break;
+
+  case'options':
+   openSettings();
+   break;
+
+  case'help':
+   showHelp();
+   break;
+
+  case'apply':
+   applySettings();
+   break;
+
+  case'menu':
+   gameActive=false;
+   updateHUD(false);
+   showScreen('mainMenu');
+   break;
+
+  case'settingsBack':
+   if(gameActive){
+    showScreen('pause');
+    paused=true;
+   }else{
+    showScreen('mainMenu');
+   }
+   break;
+
+  case'resume':
+   resumeGame();
+   break;
+
+  case'save':
+   saveGame();
+   break;
+
+  case'exit':
+   exitGame();
+   break;
+
+  case'helpBack':
+   if(gameActive){
+    showScreen('pause');
+    paused=true;
+   }else{
+    showScreen('mainMenu');
+   }
+   break;
+
+  case'jump':
+   if(player.grounded){
+    player.vy=.23;
+    player.grounded=false;
+   }
+   break;
+
+  case'break':
+   breakBlock();
+   break;
+
+  case'place':
+   placeBlock();
+   break;
+
+  case'attack':attackMob();break;
+  case'eat':eatFood();break;
+  case'weather':cycleWeather();break;
+  case'tool':switchTool();break;
+ }
+}
+
+document.addEventListener('click',e=>{
+
+ const button=e.target.closest('[data-action]');
+
+ if(button){
+  handleAction(button.dataset.action);
+ }
+
+});
+
+/* -------------------------
+   KEYBOARD
+------------------------- */
+
+document.addEventListener('keydown',e=>{
+
+ if(e.repeat)return;
+
+ keys[e.code]=true;
+
+ if(e.code==='KeyF')attackMob();
+ if(e.code==='KeyE')eatFood();
+ if(e.code==='KeyR')cycleWeather();
+ if(e.code==='KeyQ')switchTool();
+
+ if(e.code==='Escape'&&gameActive){
+
+  if(paused){
+   resumeGame();
+  }else{
+   pauseGame();
+  }
+
+  e.preventDefault();
+ }
+
+ if(
+  e.code==='Space'&&
+  player.grounded&&
+  gameActive&&
+  !paused
+ ){
+
+  player.vy=.23;
+  player.grounded=false;
+  e.preventDefault();
+ }
+
+ const numbers={
+  Digit1:'grass',
+  Digit2:'dirt',
+  Digit3:'stone',
+  Digit4:'wood',
+  Digit5:'leaves',
+  Digit6:'sand',
+  Digit7:'brick',
+  Digit8:'glass',Digit9:'planks'
+ };
+
+ if(numbers[e.code]){
+  select(numbers[e.code]);
+ }
+
+});
+
+document.addEventListener('keyup',e=>{keys[e.code]=false;});
+window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;touchLook=null;});
+
+/* -------------------------
+   MOUSE
+------------------------- */
+
+document.addEventListener('mousemove',e=>{
+
+ if(!pointerLocked||!gameActive||paused)return;
+
+ const sensitivity=Number($('sensitivity').value)*.0009;
+
+ player.yaw-=e.movementX*sensitivity;
+ player.pitch-=e.movementY*sensitivity;
+
+ player.pitch=Math.max(
+  -1.48,
+  Math.min(1.48,player.pitch)
+ );
+
+ updateCamera();
+});
+
+// Mobile camera: drag the open game view to look around.
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(!isTouch()||!gameActive||paused)return;
+ touchLook={id:e.pointerId,x:e.clientX,y:e.clientY};
+ renderer.domElement.setPointerCapture?.(e.pointerId);
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!touchLook||touchLook.id!==e.pointerId||!gameActive||paused)return;
+ const dx=e.clientX-touchLook.x,dy=e.clientY-touchLook.y;
+ touchLook.x=e.clientX;touchLook.y=e.clientY;
+ const sensitivity=Number($('sensitivity').value)*.0032;
+ player.yaw-=dx*sensitivity;
+ player.pitch=Math.max(-1.48,Math.min(1.48,player.pitch-dy*sensitivity));
+ updateCamera();
+});
+['pointerup','pointercancel','lostpointercapture'].forEach(type=>renderer.domElement.addEventListener(type,()=>{touchLook=null;}));
+
+renderer.domElement.addEventListener('click',()=>{
+
+ if(gameActive&&!paused&&!pointerLocked&&!isTouch()){
+  renderer.domElement.requestPointerLock?.();
+ }
+
+});
+
+renderer.domElement.addEventListener('mousedown',e=>{
+
+ if(!gameActive||paused)return;
+
+ if(e.button===0&&pointerLocked){
+  breakBlock();
+ }
+
+ if(e.button===2&&pointerLocked){
+  placeBlock();
+ }
+
+});
+
+renderer.domElement.addEventListener('contextmenu',e=>{
+ e.preventDefault();
+});
+
+document.addEventListener('pointerlockchange',()=>{
+
+ pointerLocked=
+  document.pointerLockElement===renderer.domElement;
+
+ if(gameActive&&!paused&&!pointerLocked&&!isTouch()){
+  pauseGame();
+ }
+
+});
+
+/* -------------------------
+   TOUCH CONTROLS
+------------------------- */
+
+document.querySelectorAll('[data-key]').forEach(button=>{
+
+ const k=button.dataset.key;
+
+ button.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  keys[k]=true;
+ });
+
+ ['pointerup','pointerleave','pointercancel'].forEach(event=>{
+  button.addEventListener(event,()=>{
+   keys[k]=false;
+  });
+ });
+
+});
+
+/* -------------------------
+   SETTINGS DISPLAY
+------------------------- */
+
+$('gameMode').addEventListener('change',()=>{
+ const hints={survival:'Gather resources and survive',creative:'Unlimited blocks and free flight',adventure:'Explore the world and discover secrets'};
+ $('modeHint').textContent=hints[$('gameMode').value];
+});
+$('quality').addEventListener('change',()=>{
+ $('qualityValue').textContent=
+  $('quality').selectedOptions[0].textContent;
+});
+
+$('distance').addEventListener('change',()=>{
+ $('distanceValue').textContent=
+  $('distance').value+' chunks';
+});
+
+$('sensitivity').addEventListener('input',()=>{
+ $('sensitivityValue').textContent=
+  $('sensitivity').value;
+});
+
+/* -------------------------
+   NOTIFICATIONS
+------------------------- */
+
+function notify(message){
+
+ const n=$('notice');
+
+ n.textContent=message;
+ n.style.display='block';
+
+ clearTimeout(notify.timer);
+
+ notify.timer=setTimeout(()=>{
+  n.style.display='none';
+ },1900);
+}
+
+/* -------------------------
+   DAY AND NIGHT
+------------------------- */
+
+function dayNight(){
+
+ clock+=.00012;
+
+ const brightness=(Math.sin(clock)+1)/2;
+
+ const region=regionAt(player.x,player.z);
+ const sky=region==='nether'?new THREE.Color(0x4b202c):region==='end'?new THREE.Color(0x171323):new THREE.Color().setHSL(.56,.48,.25+brightness*.25);
+
+ scene.background.copy(sky);
+ scene.fog.color.copy(sky);
+
+ sun.intensity=region==='nether'?.45:region==='end'?.35:.45+brightness*1.65;
+ renderer.toneMappingExposure=.92+brightness*.28;
+}
+
+/* -------------------------
+   GAME LOOP
+------------------------- */
+
+function animate(){
+
+ requestAnimationFrame(animate);
+
+ if(gameActive&&!paused){
+
+  move();
+  updateSurvival(1);
+  updateWeather();
+  processBuildQueue();
+  if(++frame%2===0)updateMobs();
+  updateTargetOutline();
+
+  if(frame%8===0){
+   dayNight();
+  }
+  endDragon.position.x=-100+Math.sin(clock*1.8)*13;
+  endDragon.position.z=Math.cos(clock*1.8)*13;
+  endDragon.position.y=23+Math.sin(clock*3.2)*2;
+  endDragon.rotation.y=clock*1.8+Math.PI/2;
+  endDragon.children.forEach((part,i)=>{if(i===6||i===7)part.rotation.z=Math.sin(clock*5+(i%2))*0.28*(i===6?1:-1);});
+ }
+
+ renderer.render(scene,camera);
+}
+
+animate();
+
+function dismissIntro(){
+ const intro=$('introScreen');
+ if(!intro||intro.classList.contains('done'))return;
+ intro.classList.add('done');
+ setTimeout(()=>intro.remove(),800);
+}
+$('skipIntro').addEventListener('click',dismissIntro);
+setTimeout(dismissIntro,2300);
+document.addEventListener('keydown',e=>{if(e.code==='Enter'&&$('introScreen'))dismissIntro();},{once:true});
+
+/* -------------------------
+   RESIZE
+------------------------- */
+
+window.addEventListener('resize',()=>{
+
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,Number($('quality').value==='high'?1.15:$('quality').value==='medium'?.9:.65)));
+
+});
+
+updateHotbar();
+updateSurvivalHUD();updateToolHUD();
+
+</script>
+</body>
+</html>

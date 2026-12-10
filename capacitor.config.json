@@ -1,0 +1,9 @@
+{
+  "appId": "com.sinanazeri.sinacraft",
+  "appName": "SINA CRAFT",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#07111d",
+    "allowMixedContent": false
+  }
+}
